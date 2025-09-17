@@ -12,10 +12,22 @@ RUN apt-get update && apt-get install -y \
 WORKDIR /app
 
 # Coeiroinkをダウンロードしてセットアップ
-RUN wget -O COEIROINK-linux-x64.zip https://github.com/COEIROINK/COEIROINK/releases/latest/download/COEIROINK-linux-x64.zip && \
+RUN set -e && \
+    echo "Coeiroinkをダウンロード中..." && \
+    # まず直接URLで試行
+    (wget --timeout=60 --tries=3 --retry-connrefused --progress=dot:giga -O COEIROINK-linux-x64.zip https://github.com/COEIROINK/COEIROINK/releases/latest/download/COEIROINK-linux-x64.zip || \
+    # 失敗した場合はGitHub APIを使用してURLを取得
+    (echo "直接ダウンロードに失敗、GitHub APIを使用中..." && \
+    DOWNLOAD_URL=$(curl -s https://api.github.com/repos/COEIROINK/COEIROINK/releases/latest | grep "browser_download_url.*COEIROINK-linux-x64.zip" | cut -d '"' -f 4) && \
+    echo "ダウンロードURL: $DOWNLOAD_URL" && \
+    wget --timeout=60 --tries=3 --retry-connrefused --progress=dot:giga -O COEIROINK-linux-x64.zip "$DOWNLOAD_URL")) && \
+    echo "ダウンロード完了、解凍中..." && \
     unzip COEIROINK-linux-x64.zip && \
+    echo "実行権限を設定中..." && \
     chmod +x COEIROINK-linux-x64/COEIROINK && \
-    rm COEIROINK-linux-x64.zip
+    echo "一時ファイルを削除中..." && \
+    rm COEIROINK-linux-x64.zip && \
+    echo "Coeiroinkのセットアップが完了しました"
 
 # ポートを公開
 EXPOSE 50032
