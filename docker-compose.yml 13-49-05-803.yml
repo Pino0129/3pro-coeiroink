@@ -1,0 +1,27 @@
+# Docker Compose設定（ローカル開発用）
+version: '3.8'
+
+services:
+  coeiroink-server:
+    build: .
+    ports:
+      - "50032:50032"
+    environment:
+      - PORT=50032
+      - HOST=0.0.0.0
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:50032/v1/speakers"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    volumes:
+      # ローカル開発用のボリューム（必要に応じて）
+      - ./logs:/app/logs
+    networks:
+      - coeiroink-network
+
+networks:
+  coeiroink-network:
+    driver: bridge

@@ -1,0 +1,2 @@
+# Coeiroinkサーバー用のrequirements.txt
+# 基本的なPythonライブラリのみ（CoeiroinkはGoで書かれているため不要）

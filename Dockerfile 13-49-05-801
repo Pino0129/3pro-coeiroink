@@ -1,0 +1,32 @@
+# Coeiroinkサーバー用のDockerfile
+FROM python:3.9-slim
+
+# 必要なパッケージをインストール
+RUN apt-get update && apt-get install -y \
+    wget \
+    unzip \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# 作業ディレクトリを設定
+WORKDIR /app
+
+# Coeiroinkをダウンロードしてセットアップ
+RUN wget -O COEIROINK-linux-x64.zip https://github.com/COEIROINK/COEIROINK/releases/latest/download/COEIROINK-linux-x64.zip && \
+    unzip COEIROINK-linux-x64.zip && \
+    chmod +x COEIROINK-linux-x64/COEIROINK && \
+    rm COEIROINK-linux-x64.zip
+
+# ポートを公開
+EXPOSE 50032
+
+# ヘルスチェック用のスクリプトを作成
+RUN echo '#!/bin/bash\ncurl -f http://localhost:50032/v1/speakers || exit 1' > /app/healthcheck.sh && \
+    chmod +x /app/healthcheck.sh
+
+# ヘルスチェックを設定
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD /app/healthcheck.sh
+
+# Coeiroinkサーバーを起動
+CMD ["./COEIROINK-linux-x64/COEIROINK", "--host", "0.0.0.0", "--port", "50032"]
